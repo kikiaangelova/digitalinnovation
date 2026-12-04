@@ -35,6 +35,7 @@ import {
   type LearningAreaId,
 } from '@/data/learning-areas';
 import { useModuleCatalog } from '@/hooks/useModuleCatalog';
+import SubjectsLoadError from '@/components/learning/SubjectsLoadError';
 
 export default function LearningModules() {
   const { user } = useAuth();
@@ -43,7 +44,12 @@ export default function LearningModules() {
   const t = (en: string, bg: string) => (lang === 'bg' ? bg : en);
 
   const [showCatalog, setShowCatalog] = useState(false);
-  const { entries, loading: subjectsLoading } = useMySubjects();
+  const {
+    entries,
+    loading: subjectsLoading,
+    error: subjectsError,
+    refresh: refreshSubjects,
+  } = useMySubjects();
   const { forSubject } = useModuleCatalog();
   const [progressBySubject, setProgressBySubject] = useState<
     Record<string, { completed: number; total: number }>
@@ -98,7 +104,9 @@ export default function LearningModules() {
     };
   }, [user, entries, forSubject]);
 
-  const noSubjects = !subjectsLoading && entries.length === 0;
+  // A failed load is not an empty state: never claim "no class" after an error.
+  const loadFailed = !subjectsLoading && !!subjectsError;
+  const noSubjects = !subjectsLoading && !subjectsError && entries.length === 0;
 
   return (
     <div className="min-h-screen bg-background">
@@ -119,6 +127,8 @@ export default function LearningModules() {
 
         {subjectsLoading ? (
           <p className="text-sm text-muted-foreground">{t('Loading…', 'Зареждане…')}</p>
+        ) : loadFailed ? (
+          <SubjectsLoadError lang={lang as 'bg' | 'en'} onRetry={refreshSubjects} />
         ) : noSubjects ? (
           <NoClassroomState
             lang={lang as 'bg' | 'en'}
@@ -206,7 +216,7 @@ export default function LearningModules() {
           </div>
         )}
 
-        {(showCatalog || noSubjects) && (
+        {(showCatalog || noSubjects || loadFailed) && (
           <SubjectCatalog
             lang={lang as 'bg' | 'en'}
             t={t}

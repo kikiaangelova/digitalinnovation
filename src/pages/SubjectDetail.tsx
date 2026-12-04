@@ -37,6 +37,7 @@ import {
 import { LEARNING_MODULES } from '@/data/learning-modules';
 import { useModuleCatalog, type CatalogModule } from '@/hooks/useModuleCatalog';
 import { useMySubjects } from '@/hooks/useMySubjects';
+import SubjectsLoadError from '@/components/learning/SubjectsLoadError';
 import { areaOfSubject } from '@/data/learning-areas';
 import { LEARNING_THEMES, type LearningTheme } from '@/data/content-structure';
 
@@ -54,7 +55,12 @@ export default function SubjectDetail() {
     [subjectKey, forSubject],
   );
 
-  const { entries: mySubjects } = useMySubjects();
+  const {
+    entries: mySubjects,
+    loading: subjectsLoading,
+    error: subjectsError,
+    refresh: refreshSubjects,
+  } = useMySubjects();
   const myEntry = subjectKey
     ? mySubjects.find((e) => e.subjectKey === subjectKey)
     : undefined;
@@ -183,7 +189,12 @@ export default function SubjectDetail() {
           </section>
         )}
 
-        {loading || catalogLoading ? (
+        {/* A failed load must never look like "nothing assigned". */}
+        {!subjectsLoading && subjectsError && (
+          <SubjectsLoadError lang={lang as 'bg' | 'en'} onRetry={refreshSubjects} />
+        )}
+
+        {loading || catalogLoading || subjectsLoading ? (
           <p className="text-sm text-muted-foreground">{t('Loading…', 'Зареждане…')}</p>
         ) : total === 0 ? (
           subjectKey === 'entrepreneurship-startups' ? (
