@@ -46,7 +46,7 @@ export default function WelcomeOnboarding({ onComplete }: Props) {
     if (!user) return;
     setSaving(true);
     try {
-      const profileUpdate: Record<string, unknown> = {};
+      const profileUpdate: { class_name?: string; school_name?: string; avatar_style?: AvatarStyle } = {};
       if (classVal) profileUpdate.class_name = classVal;
       if (schoolVal) profileUpdate.school_name = schoolVal;
       if (avatarStyle) profileUpdate.avatar_style = avatarStyle;

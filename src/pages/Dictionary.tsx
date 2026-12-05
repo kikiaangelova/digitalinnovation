@@ -7,7 +7,7 @@ import { Search, Book, Lightbulb, ChevronDown, ChevronUp, Star, Trophy, BarChart
 import { useLang } from '@/context/LangContext';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { TERMS, getReviewStatus, type DictionaryTerm, type ReviewStatus, type LearningAreaId } from '@/data/dictionary-terms';
+import { TERMS, getReviewStatus, getTermExample, type DictionaryTerm, type ReviewStatus, type LearningAreaId } from '@/data/dictionary-terms';
 import { isRequiredConcept } from '@/data/dictionary-required-concepts';
 import { LEARNING_AREAS } from '@/data/learning-areas';
 import { awardXp } from '@/lib/xp';
@@ -44,7 +44,7 @@ const CATEGORY_TRANSLATIONS: Record<string, string> = {
   Technology: 'Технологии',
   Strategy: 'Стратегия',
   Platform: 'Платформа',
-  Metrics: 'Метрики',
+  Metrics: 'Показатели',
   Experimentation: 'Експериментиране',
   AI: 'AI',
   'Business Model': 'Бизнес модел',
@@ -85,6 +85,7 @@ export default function Dictionary() {
   const effectiveReviewFilter = isReviewer ? reviewFilter : 'all';
 
   const termOfTheWeek = useMemo(() => getTermOfTheWeek(), []);
+  const weeklyExample = getTermExample(termOfTheWeek, lang);
   const categories = useMemo(() => [...new Set(TERMS.map(t => t.category))].sort(), []);
 
   // Load quiz stats
@@ -194,10 +195,10 @@ export default function Dictionary() {
             <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
               {lang === 'bg' ? termOfTheWeek.definitionBg : termOfTheWeek.definition}
             </p>
-            {termOfTheWeek.example && (
+            {weeklyExample && (
               <div className="flex items-start gap-2 rounded-md bg-accent/50 p-2 mt-3">
                 <Lightbulb className="h-3.5 w-3.5 text-amber-500 shrink-0 mt-0.5" />
-                <p className="text-xs text-foreground/70">{termOfTheWeek.example}</p>
+                <p className="text-xs text-foreground/70">{weeklyExample}</p>
               </div>
             )}
           </div>
@@ -326,7 +327,7 @@ export default function Dictionary() {
         ) : (
           <div className="space-y-3">
             {filtered.map(t => (
-              <TermCard key={t.term} term={t} catColor={catColor} lang={lang} user={user} viewedTermsRef={viewedTermsRef} isReviewer={isReviewer} />
+              <TermCard key={t.category + ':' + t.term} term={t} catColor={catColor} lang={lang} user={user} viewedTermsRef={viewedTermsRef} isReviewer={isReviewer} />
             ))}
           </div>
         )}
@@ -337,6 +338,7 @@ export default function Dictionary() {
 
 function TermCard({ term: t, catColor, lang, user, viewedTermsRef, isReviewer }: { term: DictionaryTerm; catColor: (c: string) => string; lang: string; user: any; viewedTermsRef: React.MutableRefObject<Set<string>>; isReviewer: boolean }) {
   const [expanded, setExpanded] = useState(false);
+  const example = getTermExample(t, lang);
   const reviewStatus = getReviewStatus(t);
   const required = isRequiredConcept(t);
   const isApproved = reviewStatus === 'educator_approved';
@@ -426,10 +428,10 @@ function TermCard({ term: t, catColor, lang, user, viewedTermsRef, isReviewer }:
             <span className="text-xs font-bold text-primary/60 uppercase tracking-wider shrink-0 mt-0.5 w-6">BG</span>
             <p className="text-sm text-muted-foreground leading-relaxed">{t.definitionBg}</p>
           </div>
-          {t.example && (
+          {example && (
             <div className="flex items-start gap-2 rounded-md bg-accent/50 p-3">
               <Lightbulb className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
-              <p className="text-xs text-foreground/75 leading-relaxed">{t.example}</p>
+              <p className="text-xs text-foreground/75 leading-relaxed">{example}</p>
             </div>
           )}
         </div>

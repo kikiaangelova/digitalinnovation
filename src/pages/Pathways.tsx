@@ -1,5 +1,6 @@
+import PathwayDecisionLesson from './PathwayDecisionLesson';
 import { useMemo } from 'react';
-import { Navigate, Link } from 'react-router-dom';
+import { Navigate, Link, useSearchParams } from 'react-router-dom';
 import { useLang } from '@/context/LangContext';
 import { isFeatureEnabled } from '@/lib/featureFlags';
 import {
@@ -31,9 +32,12 @@ export default function Pathways() {
   const enabled = isFeatureEnabled('curriculum-v2026');
   const grouped = useMemo(() => pathwaysByTrack(), []);
   const subs = useMemo(() => subModulesByPathway(), []);
+  const [params] = useSearchParams();
+  const lesson = params.get('lesson');
   const [openId, setOpenId] = useState<string | null>(null);
 
   if (!enabled) return <Navigate to="/learn" replace />;
+  if (lesson) return <PathwayDecisionLesson id={lesson} backTo="/pathways?ff-curriculum-v2026=1" backBg="Към учебните пътища" backEn="All pathways" />;
 
   const t = (en: string, bg: string) => (lang === 'bg' ? bg : en);
 
@@ -196,6 +200,9 @@ function SubModulesList({ subs, lang }: { subs: SubModule[]; lang: 'en' | 'bg' }
             <p className="text-xs text-muted-foreground mb-2">
               {t(m.summaryEn, m.summaryBg)}
             </p>
+            <Link to={'/pathways?ff-curriculum-v2026=1&lesson='+encodeURIComponent(m.id)} className="inline-flex py-2 text-sm font-medium underline text-primary">
+              {t('Open lesson','Отвори урока')}
+            </Link>
             <p className="text-xs text-foreground mb-2">
               <strong>{t('Framework:', 'Рамка:')}</strong>{' '}
               {t(m.frameworkEn, m.frameworkBg)}

@@ -29,7 +29,9 @@ export function matchesSearch(term: DictionaryTerm, search: string): boolean {
     term.term.toLowerCase().includes(q) ||
     term.termBg.toLowerCase().includes(q) ||
     term.definition.toLowerCase().includes(q) ||
-    term.definitionBg.toLowerCase().includes(q)
+    term.definitionBg.toLowerCase().includes(q) ||
+    Boolean(term.example?.toLowerCase().includes(q)) ||
+    Boolean(term.exampleBg?.toLowerCase().includes(q))
   );
 }
 

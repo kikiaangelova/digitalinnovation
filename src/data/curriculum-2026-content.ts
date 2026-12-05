@@ -14,6 +14,7 @@
 import type { PathwayLevel } from './curriculum-2026';
 import { EXTRA_SUBMODULES } from './curriculum-2026-extra';
 import { BLACKSWAN_SUBMODULES } from './curriculum-2026-blackswan';
+import { withPathwayRevision } from './curriculum-2026-revised-pathways';
 
 export interface SubModule {
   /** Stable id: `<pathway>-<slug>`. */
@@ -468,7 +469,7 @@ export const ALL_SUBMODULES_2026: SubModule[] = [
   ...FINANCE_SUBMODULES,
   ...EXTRA_SUBMODULES,
   ...BLACKSWAN_SUBMODULES,
-];
+].map(withPathwayRevision);
 
 /** Group sub-modules by pathway id for quick lookup. */
 export function subModulesByPathway(): Record<string, SubModule[]> {

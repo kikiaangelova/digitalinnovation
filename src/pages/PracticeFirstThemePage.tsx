@@ -496,7 +496,7 @@ function ModuleAccordionItem({
                 <span className="font-semibold">
                   {t('Evidence of skill: ', 'Доказателство за умение: ')}
                 </span>
-                {mod.evidenceOfSkill.join(' · ')}
+                {(lang === 'bg' ? mod.evidenceOfSkill : mod.evidenceOfSkill_en ?? mod.evidenceOfSkill).join(' · ')}
               </p>
             )}
           </div>

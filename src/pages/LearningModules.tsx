@@ -123,6 +123,10 @@ export default function LearningModules() {
               'Предметите, които изучаваш — една карта за всеки предмет, в който си записан.',
             )}
           </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button asChild size="sm" variant="outline"><Link to="/pathways?ff-curriculum-v2026=1">{t('Short lessons by topic', 'Кратки уроци по теми')}</Link></Button>
+            <Button asChild size="sm" variant="ghost"><Link to="/dictionary">{t('Business glossary', 'Бизнес речник')}</Link></Button>
+          </div>
         </header>
 
         {subjectsLoading ? (

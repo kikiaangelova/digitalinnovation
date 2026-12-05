@@ -1,3 +1,5 @@
+import { DICTIONARY_REVISIONS } from './dictionary-revisions';
+
 export type TermDifficulty = 'beginner' | 'intermediate' | 'advanced';
 
 /**
@@ -33,6 +35,7 @@ export interface DictionaryTerm {
   definitionBg: string;
   category: string;
   example?: string;
+  exampleBg?: string;
   difficulty?: TermDifficulty;
   /** Educator-approved learning area this concept belongs to. */
   learningAreaId?: LearningAreaId;
@@ -84,7 +87,7 @@ export function getTermDifficulty(term: DictionaryTerm): TermDifficulty {
   return term.difficulty || CATEGORY_DIFFICULTY[term.category] || 'intermediate';
 }
 
-export const TERMS: DictionaryTerm[] = [
+const BASE_TERMS: DictionaryTerm[] = [
   {
     term: 'A/B Testing',
     termBg: 'A/B тестване',
@@ -2056,14 +2059,23 @@ export const TERMS: DictionaryTerm[] = [
     category: 'Marketing', learningAreaId: 'marketing', required: true, reviewStatus: 'needs_review', sourceStatus: 'not_checked', topicTags: ['marketing', 'project', 'evidence'] },
 ];
 
-/* ── 2026-27 curriculum additions ─────────────────────────────────────── */
-// Merged in-place so every existing surface (Dictionary page, search,
-// category counts) picks them up without extra wiring. Duplicates by term
-// name are skipped so the legacy copy wins.
+/* Keep the first authored record per category; an entry can still serve two categories. */
 import { ALL_TERMS_2026 } from './curriculum-2026-dictionary';
 
-const _existing = new Set(TERMS.map(t => t.term));
-for (const t of ALL_TERMS_2026) {
-  if (!_existing.has(t.term)) TERMS.push(t);
-}
+const legacyTermNames = new Set(BASE_TERMS.map((t) => t.term));
+const seenTerms = new Set<string>();
+export const TERMS: DictionaryTerm[] = [
+  ...BASE_TERMS,
+  ...ALL_TERMS_2026.filter((t) => !legacyTermNames.has(t.term)),
+].flatMap((t) => {
+  const identity = t.category + ':' + t.term;
+  if (seenTerms.has(identity)) return [];
+  seenTerms.add(identity);
+  const revision = DICTIONARY_REVISIONS[t.term];
+  return [revision ? { ...t, ...revision } : t];
+});
 
+/** Never silently replace a Bulgarian example with an English one. */
+export function getTermExample(term: DictionaryTerm, lang: string): string | undefined {
+  return lang === 'bg' ? term.exampleBg : term.example;
+}

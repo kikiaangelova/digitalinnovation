@@ -1,3 +1,5 @@
+import { CORE_QUIZ_COPY } from './core-lesson-quiz';
+import { CORE_LESSON_REWRITES } from './core-lessons';
 import type {
   Bilingual,
   CasePack,
@@ -168,7 +170,7 @@ export interface LearningModule {
   teacher_pack?: TeacherPack;
 }
 
-export const LEARNING_MODULES: LearningModule[] = [
+const ORIGINAL_LEARNING_MODULES: LearningModule[] = [
   {
     slug: 'network-effects',
     title_en: 'Network Effects',
@@ -1226,6 +1228,36 @@ For digital startups, **key operational processes** include:
     sim_transition_bg: 'Помислете за зависимостите на веригата за доставки, когато вземате решения в стартъп симулатора.',
   },
 ];
+
+export const LEARNING_MODULES: LearningModule[] = ORIGINAL_LEARNING_MODULES.map((module) => {
+  const copy = CORE_LESSON_REWRITES[module.slug];
+  if (!copy) return module;
+  return {
+    ...module,
+    hook: copy.hook,
+    quiz_questions: module.quiz_questions.map(question => {
+      const replacement = CORE_QUIZ_COPY[question.id];
+      if (!replacement) return question;
+      const [prompt, right, ...wrong] = replacement;
+      let wrongIndex = 0;
+      return {
+        ...question,
+        question_bg: prompt[0],
+        question_en: prompt[1],
+        options: question.options.map(option => {
+          const label = option.correct ? right : wrong[wrongIndex++];
+          return { ...option, bg: label[0], en: label[1] };
+        }),
+      };
+    }),
+    theory_bg: copy.theory.bg,
+    theory_en: copy.theory.en,
+    analytical_question_bg: copy.analysis.bg,
+    analytical_question_en: copy.analysis.en,
+    application_question_bg: copy.application.bg,
+    application_question_en: copy.application.en,
+  };
+});
 
 // Reverse mapping: case topic keyword → module slug
 export const CASE_TOPIC_TO_MODULE: Record<string, string> = {
