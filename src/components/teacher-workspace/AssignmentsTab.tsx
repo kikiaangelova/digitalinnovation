@@ -27,6 +27,7 @@ import type { CatalogModule } from '@/hooks/useModuleCatalog';
 import { useModuleResponses } from '@/hooks/useModuleResponses';
 import TeacherRubricPanel from '@/components/teacher-workspace/TeacherRubricPanel';
 import type { TeacherPack } from '@/data/module-pilot-types';
+import { fetchProtectedLearningModule } from '@/lib/learning-module-service';
 import {
   FEEDBACK_TARGET_TYPE,
   STATUS_LABELS,
@@ -261,7 +262,7 @@ export default function AssignmentsTab({
                         <EvidenceDetail
                           response={resp ?? null}
                           studentId={s.student_id}
-                          teacherPack={m.staticModule?.teacher_pack ?? null}
+                          moduleSlug={m.slug}
                           onSaved={refreshResponses}
                         />
                       )}
@@ -282,7 +283,7 @@ export default function AssignmentsTab({
 function EvidenceDetail({
   response,
   studentId,
-  teacherPack,
+  moduleSlug,
   onSaved,
 }: {
   response: {
@@ -293,8 +294,7 @@ function EvidenceDetail({
     application_answer?: string | null;
   } | null;
   studentId: string;
-  /** Teacher-only guidance for pilot modules. Null for other modules. */
-  teacherPack?: TeacherPack | null;
+  moduleSlug: string;
   onSaved: () => void;
 }) {
   const { lang } = useLang();
@@ -305,9 +305,26 @@ function EvidenceDetail({
   const [loadingFeedback, setLoadingFeedback] = useState(false);
   const [feedbackId, setFeedbackId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [teacherPack, setTeacherPack] = useState<TeacherPack | null>(null);
+  const [teacherPackError, setTeacherPackError] = useState(false);
 
   const responseId = response?.id ?? null;
   const teacherId = user?.id ?? null;
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!responseId) return;
+    setTeacherPack(null);
+    setTeacherPackError(false);
+    void fetchProtectedLearningModule(moduleSlug, { includeTeacherPack: true })
+      .then((module) => {
+        if (!cancelled) setTeacherPack(module.teacher_pack ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setTeacherPackError(true);
+      });
+    return () => { cancelled = true; };
+  }, [moduleSlug, responseId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -439,6 +456,11 @@ function EvidenceDetail({
               {t('Save feedback', 'Запази обратната връзка')}
             </Button>
           </div>
+          {teacherPackError && (
+            <p role="alert" className="text-xs text-destructive">
+              {t('Teacher guidance could not be loaded.', 'Насоките за учителя не можаха да се заредят.')}
+            </p>
+          )}
           {teacherPack && <TeacherRubricPanel pack={teacherPack} />}
         </div>
       </div>

@@ -8,6 +8,7 @@ import { useLang } from '@/context/LangContext';
 import { supabase } from '@/integrations/supabase/client';
 import AppHeader from '@/components/layout/AppHeader';
 import { LEARNING_MODULES, type LearningModule, type QuizQuestion } from '@/data/learning-modules';
+import { fetchProtectedLearningModule } from '@/lib/learning-module-service';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
@@ -52,7 +53,10 @@ export default function LearningModulePlayer() {
   const navigate = useNavigate();
   const t = (en: string, bg: string) => lang === 'bg' ? bg : en;
 
-  const mod = LEARNING_MODULES.find(m => m.slug === slug);
+  const catalogModule = LEARNING_MODULES.find(m => m.slug === slug);
+  const [mod, setMod] = useState<LearningModule | null>(null);
+  const [moduleLoadState, setModuleLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [moduleReloadKey, setModuleReloadKey] = useState(0);
 
   const [phase, setPhase] = useState<Phase>('theory');
   const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>({});
@@ -78,6 +82,23 @@ export default function LearningModulePlayer() {
   const [isRevision, setIsRevision] = useState(false);
   const [resubmitted, setResubmitted] = useState(false);
   const [revising, setRevising] = useState(false);
+
+  useEffect(() => {
+    if (!user || !catalogModule) return;
+    let cancelled = false;
+    setMod(null);
+    setModuleLoadState('loading');
+    void fetchProtectedLearningModule(catalogModule.slug)
+      .then((module) => {
+        if (cancelled) return;
+        setMod(module);
+        setModuleLoadState('ready');
+      })
+      .catch(() => {
+        if (!cancelled) setModuleLoadState('error');
+      });
+    return () => { cancelled = true; };
+  }, [user?.id, catalogModule, moduleReloadKey]);
 
   // Look up the registered catalogue row. A learner session never
   // creates catalogue rows — if the slug is not registered we show an
@@ -230,13 +251,50 @@ export default function LearningModulePlayer() {
     toast.success(t('Your response is open again.', 'Отговорът ти е отворен отново.'));
   };
 
-  if (!mod) {
+  if (!catalogModule) {
     return (
       <div className="min-h-screen bg-background">
         <AppHeader />
         <div className="flex items-center justify-center py-20 text-muted-foreground">{t('Not here. Maybe it moved.', 'Няма го тук. Явно се е преместил.')}</div>
       </div>
     );
+  }
+
+  if (moduleLoadState === 'loading') {
+    return (
+      <div className="min-h-screen bg-background">
+        <AppHeader />
+        <div className="flex items-center justify-center gap-2 py-20 text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> {t('Loading lesson…', 'Зареждане на урока…')}
+        </div>
+      </div>
+    );
+  }
+
+  if (moduleLoadState === 'error') {
+    return (
+      <div className="min-h-screen bg-background">
+        <AppHeader />
+        <div className="mx-auto max-w-xl px-4 py-16">
+          <Card className="p-6 space-y-3 text-center">
+            <p role="alert" className="text-sm text-destructive">
+              {t('The lesson could not be loaded. Please try again.', 'Урокът не можа да се зареди. Опитай отново.')}
+            </p>
+            <Button
+              variant="outline"
+              className="min-h-[44px]"
+              onClick={() => setModuleReloadKey((key) => key + 1)}
+            >
+              {t('Retry', 'Опитай отново')}
+            </Button>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  if (!mod) {
+    return null;
   }
 
   if (catalogState === 'unregistered') {

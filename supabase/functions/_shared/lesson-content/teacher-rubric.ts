@@ -5,7 +5,7 @@
  * is persisted, and it must never be shown to students or mixed with XP.
  */
 
-import type { RubricAnchor, RubricDimension } from './module-pilot-types';
+import type { RubricAnchor, RubricDimension } from './module-pilot-types.ts';
 
 export const SHARED_RUBRIC_DIMENSIONS: RubricDimension[] = [
   { id: 'clarity', label_en: 'Clarity', label_bg: 'Яснота' },

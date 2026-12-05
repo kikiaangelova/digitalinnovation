@@ -18,8 +18,8 @@ import type {
   SourceRef,
   TeacherPack,
   Bilingual,
-} from './module-pilot-types';
-import { SHARED_RUBRIC_ANCHORS, SHARED_RUBRIC_DIMENSIONS } from './teacher-rubric';
+} from './module-pilot-types.ts';
+import { SHARED_RUBRIC_ANCHORS, SHARED_RUBRIC_DIMENSIONS } from './teacher-rubric.ts';
 
 /* ------------------------------------------------------------------ */
 /* Sources                                                             */

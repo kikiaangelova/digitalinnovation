@@ -7,11 +7,12 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { readFileSync, readdirSync, existsSync } from 'fs';
 import path from 'path';
 import { LEARNING_MODULES } from '@/data/learning-modules';
+import { LEARNING_MODULES as PROTECTED_LEARNING_MODULES } from '../../supabase/functions/_shared/lesson-content/learning-modules';
 import {
   NETWORK_EFFECTS_SOURCES, NETWORK_EFFECTS_OUTCOMES, NETWORK_EFFECTS_BOUNDARIES,
   NETWORK_EFFECTS_MISCONCEPTIONS, NETWORK_EFFECTS_ENTRY_TASK, AIRBNB_TRUST_CASE_PACK,
   NETWORK_EFFECTS_TEACHER_PACK,
-} from '@/data/network-effects-pilot';
+} from '../../supabase/functions/_shared/lesson-content/network-effects-pilot';
 import { PILOT_SUBJECT_KEY, FEEDBACK_TARGET_TYPE } from '@/lib/teacher-assignments';
 import {
   shouldAwardCompletionXp, buildRevisionReopenPayload, buildRevisionRowFilters,
@@ -20,7 +21,7 @@ import {
 } from '@/lib/content-mvp-revision';
 import type { CatalogModule } from '@/hooks/useModuleCatalog';
 
-const NE = LEARNING_MODULES.find((m) => m.slug === 'network-effects')!;
+const NE = PROTECTED_LEARNING_MODULES.find((m) => m.slug === 'network-effects')!;
 
 /* ---------------- 1. required student-safe data ---------------- */
 
@@ -221,6 +222,9 @@ async function renderPlayer(opts: {
 }) {
   const { supabase, calls } = makeSupabase(opts);
   const awardXp = vi.fn(async () => ({ xp_awarded: 10 }));
+  vi.doMock('@/lib/learning-module-service', () => ({
+    fetchProtectedLearningModule: vi.fn(async () => NE),
+  }));
   vi.doMock('@/integrations/supabase/client', () => ({ supabase }));
   vi.doMock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'stu' } }) }));
   vi.doMock('@/context/LangContext', () => ({ useLang: () => ({ lang: 'en' }) }));
@@ -323,6 +327,13 @@ describe('4. teacher rubric panel is Teacher Workspace only', () => {
   });
 
   async function renderTab(mod: CatalogModule) {
+    vi.doMock('@/lib/learning-module-service', () => ({
+      fetchProtectedLearningModule: vi.fn(async (slug: string) => ({
+        ...NE,
+        slug,
+        teacher_pack: slug === 'network-effects' ? NE.teacher_pack : undefined,
+      })),
+    }));
     vi.doMock('@/integrations/supabase/client', () => ({
       supabase: {
         from: () => {
@@ -382,7 +393,7 @@ describe('4. teacher rubric panel is Teacher Workspace only', () => {
   });
 
   it('is absent for a module without a teacher pack', async () => {
-    const plain = LEARNING_MODULES.find((m) => m.slug !== 'network-effects' && !m.teacher_pack)!;
+    const plain = LEARNING_MODULES.find((m) => m.slug !== 'network-effects')!;
     await renderTab(catalogModule({ slug: plain.slug, staticModule: plain, title_en: plain.title_en }));
     fireEvent.click(screen.getByRole('button', { name: /View work/i }));
     await screen.findByLabelText(/Your feedback/i);
@@ -508,7 +519,7 @@ describe('6 & 7. revision reuses the response row and pays no XP again', () => {
 
 describe('8. other modules stay compatible', () => {
   it('leaves every other module without pilot fields', () => {
-    for (const m of LEARNING_MODULES) {
+    for (const m of PROTECTED_LEARNING_MODULES) {
       if (m.slug === 'network-effects') continue;
       expect(m.quality_status).toBeUndefined();
       expect(m.teacher_pack).toBeUndefined();

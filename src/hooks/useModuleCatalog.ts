@@ -13,9 +13,9 @@
  *   - subject_key   → prefers DB value, falls back to static
  *   - display_order → prefers DB value, then static
  *
- * Rich content (theory, quiz, embedded case, sim decision) always
- * comes from the static registry — the DB row is treated as metadata,
- * not as a replacement for the rich player content.
+ * Rich content (theory, quiz, embedded case, sim decision) is fetched
+ * from the authenticated learning-module function. This registry contains
+ * only public navigation metadata; the DB row supplies persistence metadata.
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -23,7 +23,7 @@ import { supabase } from '@/integrations/supabase/client';
 import {
   LEARNING_MODULES,
   LEGACY_MODULE_SUBJECT_KEY,
-  type LearningModule,
+  type ModuleCatalogEntry,
 } from '@/data/learning-modules';
 
 export interface CatalogModule {
@@ -37,8 +37,8 @@ export interface CatalogModule {
   hasRichContent: boolean;
   /** True when a Supabase row exists. Draft = static only, not registered. */
   registered: boolean;
-  /** Static definition, when available. */
-  staticModule: LearningModule | null;
+  /** Public catalogue definition; full content is fetched from the backend. */
+  staticModule: ModuleCatalogEntry | null;
 }
 
 interface DbModuleRow {
@@ -51,7 +51,7 @@ interface DbModuleRow {
 }
 
 function mergeModules(
-  staticMods: readonly LearningModule[],
+  staticMods: readonly ModuleCatalogEntry[],
   dbMods: readonly DbModuleRow[],
 ): CatalogModule[] {
   const bySlug = new Map<string, CatalogModule>();
@@ -106,7 +106,7 @@ function mergeModules(
 
 /** Pure helper for tests & callers that already have both sources. */
 export function buildCatalog(
-  staticMods: readonly LearningModule[],
+  staticMods: readonly ModuleCatalogEntry[],
   dbMods: readonly DbModuleRow[],
 ): CatalogModule[] {
   return mergeModules(staticMods, dbMods);
