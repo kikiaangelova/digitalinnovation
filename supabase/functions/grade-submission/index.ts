@@ -185,6 +185,36 @@ serve(async (req) => {
       });
     }
 
+    // Only published content may be graded (admins may grade previews).
+    // Grading feedback can reveal correct answers, so never grade against
+    // a case or assessment the learner is not allowed to open.
+    const { data: adminRole } = await adminClient
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .eq("role", "admin")
+      .maybeSingle();
+    if (!adminRole) {
+      let allowed = false;
+      if (source === "assessment") {
+        if (sub.assessment_id) {
+          const { data: a } = await adminClient
+            .from("assessments").select("published").eq("id", sub.assessment_id).maybeSingle();
+          allowed = a?.published === true;
+        }
+      } else if (sub.case_study_id) {
+        const { data: c } = await adminClient
+          .from("case_studies").select("published").eq("id", sub.case_study_id).maybeSingle();
+        allowed = c?.published === true;
+      }
+      if (!allowed) {
+        return new Response(JSON.stringify({ error: "Submission not found or unauthorized" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
     // Fetch questions with correct_answer, model_answer, rubric
     let questions: any[] = [];
     if (source === "assessment" && sub.assessment_id) {

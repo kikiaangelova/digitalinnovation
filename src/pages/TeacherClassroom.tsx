@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useLang } from '@/context/LangContext';
 import { supabase } from '@/integrations/supabase/client';
+import { csvCell } from '@/lib/csv-safe';
 import AppHeader from '@/components/layout/AppHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -305,7 +306,7 @@ export default function TeacherClassroom() {
   const exportCSV = () => {
     const headers = [t('Nickname', 'Псевдоним'), 'XP', t('Level', 'Ниво'), t('Joined', 'Присъединил се'), t('Last Active', 'Последна активност')];
     const rows = students.map(s => [
-      `"${s.profile?.display_name || s.profile?.full_name || ''}"`,
+      csvCell(s.profile?.display_name || s.profile?.full_name || ''),
       s.profile?.total_xp || 0,
       Math.floor((s.profile?.total_xp || 0) / 100) + 1,
       new Date(s.joined_at).toLocaleDateString('bg-BG'),

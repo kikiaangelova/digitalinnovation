@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { useLang } from '@/context/LangContext';
 import { supabase } from '@/integrations/supabase/client';
+import { csvCell, tsvCell } from '@/lib/csv-safe';
 import AppHeader from '@/components/layout/AppHeader';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -338,9 +339,9 @@ export default function TeacherDashboard() {
         : 0;
       const stage = proj ? getStartupStage(proj) : null;
       return [
-        `"${getName(p.user_id)}"`, `"${meta.school}"`, `"${meta.classGrade}"`, `"${meta.country}"`,
+        csvCell(getName(p.user_id)), csvCell(meta.school), csvCell(meta.classGrade), csvCell(meta.country),
         subs.length, `${avgScore}%`,
-        sim ? `${sim.current_week}/6` : '0/6', sim?.grade || '-',
+        sim ? `${sim.current_week}/6` : '0/6', csvCell(sim?.grade || '-'),
         stage ? (lang === 'bg' ? stage.bg : stage.en) : '-', `${getOverallProgress(p.user_id)}%`,
       ].join(',');
     });
@@ -371,9 +372,9 @@ export default function TeacherDashboard() {
         : 0;
       const stage = proj ? getStartupStage(proj) : null;
       return [
-        getName(p.user_id), meta.school, meta.classGrade, meta.country,
+        tsvCell(getName(p.user_id)), tsvCell(meta.school), tsvCell(meta.classGrade), tsvCell(meta.country),
         subs.length, avgScore,
-        sim ? `${sim.current_week}/6` : '0/6', sim?.grade || '-',
+        sim ? `${sim.current_week}/6` : '0/6', tsvCell(sim?.grade || '-'),
         stage ? (lang === 'bg' ? stage.bg : stage.en) : '-', getOverallProgress(p.user_id),
       ].join('\t');
     });

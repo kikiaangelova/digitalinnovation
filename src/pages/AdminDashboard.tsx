@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { useLang } from '@/context/LangContext';
 import { supabase } from '@/integrations/supabase/client';
+import { csvCell } from '@/lib/csv-safe';
 import AppHeader from '@/components/layout/AppHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -303,7 +304,7 @@ export default function AdminDashboard() {
       const caseName = cases.find(c => c.id === s.case_study_id)?.title || '';
       const studentName = profiles[s.user_id] || t('Unknown', 'Неизвестен');
       const pct = s.max_score ? Math.round(((s.total_score || 0) / s.max_score) * 100) : 0;
-      return [studentName, caseName, s.total_score || 0, s.max_score || 0, `${pct}%`, s.submitted_at || ''].join(',');
+      return [csvCell(studentName), csvCell(caseName), s.total_score || 0, s.max_score || 0, `${pct}%`, csvCell(s.submitted_at || '')].join(',');
     });
     const csv = [headers.join(','), ...rows].join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });

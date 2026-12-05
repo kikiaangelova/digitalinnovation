@@ -122,7 +122,11 @@ Structure your response with these sections:
     if (feedbackType === "case_answer") {
       // Mentor-style Socratic feedback for individual case answers
       const difficulty = data.difficulty || "intermediate";
-      const confidenceLevel = data.confidence_level || 5;
+      // Coerce to a bounded number so request text can never reach the system prompt
+      const rawConfidence = Number(data.confidence_level);
+      const confidenceLevel = Number.isFinite(rawConfidence)
+        ? Math.min(10, Math.max(1, Math.round(rawConfidence)))
+        : 5;
       const difficultyInstructions = difficulty === "beginner"
         ? "The student is a beginner. Provide more guidance, simpler language, and concrete examples. Be encouraging."
         : difficulty === "advanced"
